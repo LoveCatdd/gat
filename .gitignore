@@ -1,0 +1,13 @@
+# 构建产物
+*.exe
+*.test
+*.out
+
+# 运行时数据（审计/快照/日志）
+data/
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
