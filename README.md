@@ -49,6 +49,18 @@ core.FailErr(c, bizcode.NewBizError(6001, "库存不足")) // HTTP 200 + code 60
 core.FailErr(c, err)                                  // 非 BizError → 500 真故障（不泄漏内部细节）
 ```
 
+## 脚手架（gatnew）
+
+```bash
+go install github.com/LoveCatdd/gat/cmd/gatnew@latest
+
+gatnew myapp                                      # 生成 myapp/，默认依赖 gat@latest
+gatnew myapp -module github.com/me/myapp          # 自定义 module 路径
+gatnew myapp -version v0.1.0-beta.2               # 指定 gat 版本
+```
+
+生成可直接运行的 Go 项目（`go.mod` + 装配模板 + `/hello` 路由 + README/.gitignore），生成时完成依赖解析（`go get gat@<version>`）与构建校验（`go build ./...`），`go run .` 即用（默认 :8080，`PORT` 可覆盖）。
+
 ## 包结构
 
 | 包 | 职责 |
