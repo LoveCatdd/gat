@@ -1,5 +1,5 @@
-// Package bizcode：业务状态码字典与业务错误——传输层无关，HTTP（core）与 gRPC（grpccore）共用。
-// 这是两个传输层之间唯一可直接复用的语义层：码段约定、业务错误类型、真故障语义。
+// Package bizcode 提供业务状态码字典与业务错误（传输层无关，core 与 grpccore 共用）。
+// 码段约定、业务错误类型与真故障语义在此定义。
 package bizcode
 
 // 码段约定（HTTP 与 gRPC 两侧一致）：

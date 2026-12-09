@@ -1,4 +1,4 @@
-// Package sign：API 签名与防重放。证明「请求是你发的、没被改过、没被重发」。
+// Package sign 提供 API 签名与防重放：验证请求来源、完整性与唯一性。
 // 规范化签名串（Canonical String）成败在此：双端必须同一拼接规则；
 // 签名原文 = core 缓存的原始 body 字节（与校验对象同一份，禁止重序列化）。
 // 防重放双保险：时间窗 + nonce 一次性登记，缺一不可。比对必须常量时间。
@@ -62,7 +62,7 @@ func Verify(secret []byte, canonical, sigHex string) bool {
 // nonce 一次性登记
 // ---------------------------------------------------------------------------
 
-// NonceStore 防重放 nonce 存储接口：由业务注入真实现（如 Redis SETNX+TTL）；核心不含模拟实现（内存替身仅在 test 包）。
+// NonceStore 防重放 nonce 存储接口，实现由业务注入。
 type NonceStore interface {
 	SetNX(key string, ttl time.Duration) bool
 }
@@ -82,7 +82,7 @@ type Config struct {
 // 失败统一 401 + 安全审计事件 + 验签失败计数。
 func Middleware(cfg Config) gin.HandlerFunc {
 	if cfg.Nonces == nil {
-		panic("sign: NonceStore 未注入（核心不含模拟实现，业务须注入真实现）")
+		panic("sign: NonceStore 未注入")
 	}
 	return func(c *gin.Context) {
 		ak := c.GetHeader(HeaderAccessKey)

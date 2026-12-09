@@ -1,7 +1,7 @@
-// Package grpccore 统一响应体（跨传输语义层，零传输依赖）：
+// Package grpccore 提供跨传输统一响应体（零传输依赖）：
 // Reply{code, message, data} 与 HTTP core.Response 同构同码段（200 成功；
 // 400/401/403/422/429 框架层；500 只留真故障；6000+ 业务码）。
-// 业务错误绝不与真故障混码——前端按 code 分支即可识别「正确的 500」。
+// 业务错误与真故障不混码，500 只表示真故障。
 package grpccore
 
 import (

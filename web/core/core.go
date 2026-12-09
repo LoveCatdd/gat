@@ -1,4 +1,4 @@
-// Package core 是管道地基：统一响应体、错误语义、请求上下文（trace_id/actor）、
+// Package core 提供管道基础：统一响应体、错误语义、请求上下文（trace_id/actor）、
 // 原始 body 一次读取缓存、panic 恢复。所有上层封装单元共享这一层。
 package core
 

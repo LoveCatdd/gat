@@ -1,7 +1,6 @@
-// Package mcpentry：MCP（Model Context Protocol）接入入口插件——把 gat 的能力作为 MCP 工具
-// 暴露给 AI Agent，提高组件自由度。传输双形态：
-//   - Streamable HTTP：挂载 gin（默认 /mcp），可选 Bearer 保护（MCP_TOKEN）；
-//   - stdio：进程级入口（GAT_MCP=stdio 时替代 HTTP 服务运行，供 Agent 宿主拉起）。
+// Package mcpentry 提供 MCP（Model Context Protocol）接入入口插件，传输双形态：
+//   - Streamable HTTP：挂载 gin（默认 /mcp），可选 Bearer 保护；
+//   - stdio：进程级入口（供 Agent 宿主拉起）。
 //
 // 工具结果沿用统一响应体信封（code/message/data，与 core/grpccore 同构同码段）；
 // code≠200 一律 IsError=true——MCP 无「HTTP 200」通道，工具失败需对 LLM 可见，细分看 code。
@@ -63,7 +62,7 @@ func (p *Plugin) Mount(r *gin.Engine) error {
 	return nil
 }
 
-// RunStdio stdio 传输（进程级入口：GAT_MCP=stdio 时替代 HTTP 服务）。
+// RunStdio stdio 传输（进程级入口）。
 func (p *Plugin) RunStdio(ctx context.Context) error {
 	return p.srv.Run(ctx, &mcp.StdioTransport{})
 }

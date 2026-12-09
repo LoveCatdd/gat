@@ -1,5 +1,4 @@
-// Package plugin：接入入口插件化。HTTP / MCP（stdio+Streamable HTTP）/ 未来 gRPC 等入口
-// 实现统一挂载生命周期，由 main 按配置自由挂载/摘除——入口与核心解耦，提高组件自由度。
+// Package plugin 提供接入入口插件化：各入口实现统一挂载生命周期，由装配层按需挂载/摘除。
 package plugin
 
 import (

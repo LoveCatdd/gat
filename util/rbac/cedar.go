@@ -18,15 +18,7 @@ type CedarPDP struct {
 	names    map[cedar.PolicyID]string // PolicySet 内部键 → 稳定策略 ID（@id 注解）
 }
 
-// NewCedarPDP 从 Cedar 策略源文本构建 PDP。策略示例：
-//
-//	@id("reveal-owner")
-//	permit(principal, action == Action::"reveal", resource)
-//	when { resource.owner == principal.sub };
-//
-//	@id("reveal-block-batch")
-//	forbid(principal, action == Action::"reveal", resource)
-//	when { (context has batch) && context.batch == true };
+// NewCedarPDP 从 Cedar 策略源文本构建 PDP（permit/forbid 策略：forbid 优先，未命中默认拒绝）。
 func NewCedarPDP(policySrc string) (*CedarPDP, error) {
 	ps, err := cedar.NewPolicySetFromBytes("policies.cedar", []byte(policySrc))
 	if err != nil {

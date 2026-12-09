@@ -1,4 +1,4 @@
-// Package observe：可观测三件套（access log / 审计 / 指标）+ trace 注入。
+// Package observe 提供可观测组件（access log / 审计 / 指标）与 trace 注入。
 // 双管道原则：access log 可采样可过期；审计事件全量、哈希链防篡改、禁丢弃。
 package observe
 
@@ -49,7 +49,7 @@ func (e Entry) HashChain(prev string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// Sink 审计存储接口：单机=文件哈希链，分布式/微服务=WORM 管道（换实现不换调用方）。
+// Sink 审计存储接口。
 type Sink interface {
 	Append(e Entry) error
 }
@@ -152,13 +152,12 @@ func (s *FileHashChain) Verify() (int, error) {
 
 var defaultSink Sink
 
-// auditEnabled 审计落盘开关：生产默认开；debug 调试关——审计是合规管道，
-// 不掺调试噪音（日志可调等级/可过期，审计与日志两管道勿混）。
+// auditEnabled 审计落盘开关（默认开启）。
 var auditEnabled atomic.Bool
 
 func init() { auditEnabled.Store(true) }
 
-// SetAuditEnabled 审计落盘开关（装配层按 GAT_ENV/AUDIT_ENABLED 设置）。
+// SetAuditEnabled 设置审计落盘开关。
 func SetAuditEnabled(on bool) { auditEnabled.Store(on) }
 
 // AuditEnabled 当前审计开关状态。

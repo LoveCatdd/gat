@@ -1,4 +1,4 @@
-// Package validate：结构化参数校验。分层模型的前三层落点：
+// Package validate 提供结构化参数校验：
 // 归一化 → 声明式（tag）→ 跨字段（显式代码）→ 错误聚合；白名单绑定防 Mass Assignment。
 // 校验对象是 core 缓存的同一份原始 body 字节（与签名原文一致，禁止重序列化）。
 package validate

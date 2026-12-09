@@ -1,7 +1,7 @@
-// Package userctx 用户信息上下文（userWebCtx）：
+// Package userctx 提供请求内用户信息上下文：
 // prehandler 在管道最前默认存入 gin.Context，From 永远返回非 nil（不存在即创建并挂载），
 // 业务无需管理上下文是否存在。自定义字段走结构体继承：开发者定义结构体嵌入 Ctx，
-// 经 FromOf[T] 泛型入口整体接管用户上下文——主动权完全交给开发者。
+// 经 FromOf[T] 泛型入口整体接管用户上下文。
 //
 // 线程/协程安全：同一请求内派生的协程并发访问安全——holder 以 RWMutex 保护
 // 创建/类型迁移/字段读写；同步流程可直读直写（From/FromOf 指针），一旦存在并发，
@@ -20,7 +20,7 @@ import (
 type Ctx struct {
 	core.Actor         // Sub（主体唯一 ID）/Act（认证方式）/ClientID（来源应用）：审计、限流与幂等主体键、归属比对
 	Name        string // 登录名/工号：审计可读主体、单据留痕（操作人可追溯）
-	DisplayName string // 显示名（姓名/昵称）：单据与前端展示
+	DisplayName string // 显示名（姓名/昵称），用于展示
 	DeptID      string // 归属部门：数据权限行过滤（Scope.Where）、单据部门归属
 }
 
@@ -119,8 +119,7 @@ func FromOf[T any](c *gin.Context) *T {
 	panic("userctx: 同一请求只允许一种用户上下文类型")
 }
 
-// BindActor 绑定可信 actor（认证层调用）：同步写 core.Actor（审计/PEP 兼容读点）
-// 与用户上下文基础字段（规范读点），单一来源不发散；自定义结构体同样生效。
+// BindActor 绑定可信 actor（认证层调用）：同步写 core.Actor 与用户上下文基础字段，保持单一来源。
 func BindActor(c *gin.Context, a *core.Actor) {
 	h := holderOf(c)
 	h.mu.Lock()

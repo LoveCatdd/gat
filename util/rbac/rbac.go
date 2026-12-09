@@ -1,4 +1,4 @@
-// Package rbac：授权（AuthZ）——RBAC 打底 + ABAC 细化。
+// Package rbac 提供授权（AuthZ）：RBAC + ABAC 分层判定。
 // PEP（中间件拦截）→ PDP（策略判定）；功能权限判定在服务层，数据权限下沉 SQL 行过滤
 // （返回后过滤是常见越权来源：批量查询/导出/统计口径绕过）。
 // 工程约束：拒绝优先于允许；判定可追溯（主体/策略/结果入审计）。
@@ -18,7 +18,7 @@ import (
 // 权限点（动作 × 客体类型，如 order:export）与功能权限 PEP
 // ---------------------------------------------------------------------------
 
-// PermStore 权限数据接口（升级位：缓存 + 版本号失效广播）。
+// PermStore 权限数据接口。
 type PermStore interface {
 	Perms(actor core.Actor) map[string]bool
 	ScopeOf(actor core.Actor) Scope

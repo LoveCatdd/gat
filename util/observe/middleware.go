@@ -75,7 +75,7 @@ func Metrics() gin.HandlerFunc {
 
 const traceHeader = "X-Trace-Id"
 
-// Trace 透传合法 trace_id 或生成新的；响应回写同头，全链可串证。
+// Trace 透传合法 trace_id 或生成新的；响应回写同头。
 func Trace() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := sanitizeTraceID(c.GetHeader(traceHeader))
@@ -121,7 +121,7 @@ func AccessLog(logger *slog.Logger) gin.HandlerFunc {
 		if c.Writer.Status() >= 400 || core.IsBizReject(c) {
 			result = "fail"
 		}
-		// 日志分级（真实场景）：5xx=Error（真故障）、4xx/业务拒绝=Warn（安全与配额信号）、其余=Info
+		// 日志分级：5xx=Error（真故障）、4xx/业务拒绝=Warn、其余=Info
 		lvl := slog.LevelInfo
 		switch st := c.Writer.Status(); {
 		case st >= 500:

@@ -1,5 +1,4 @@
-// Package gat：核心装配——固定顺序请求管道 + 核心路由；业务/演示路由经 RoutesFunc 注入。
-// 脚手架核心代码，不含任何业务或演示逻辑。
+// Package gat 提供核心装配：固定顺序请求管道与核心路由，业务路由经 RoutesFunc 注入。
 package gat
 
 import (
@@ -32,14 +31,14 @@ type Deps struct {
 	Idem    idempotency.Store
 	Plugins *plugin.Registry // 接入入口插件（MCP 等，自由挂载/摘除）
 	Snap    *snapshot.Logger // 流量快照（排障层 B+A；nil=关）
-	Debug   bool             // 调试形态（GAT_ENV=debug）：gin debug 模式；配套审计默认关/日志默认 debug
+	Debug   bool             // 调试形态：gin debug 模式
 }
 
-// RoutesFunc 业务路由注册函数：核心不含业务，演示/业务路由由此注入（可为 nil）。
+// RoutesFunc 业务路由注册函数（可为 nil）。
 type RoutesFunc func(r *gin.Engine, d Deps)
 
 // New 构建 gin 引擎：固定顺序管道（顺序有安全语义，不可调换）→ 核心路由 → 注入的业务路由 → 404 → 插件挂载。
-// 管道：trace → recover → userWebCtx 预处理 → access log/指标 → 流量快照 → body 缓存 → 粗限流（认证前防洪水）
+// 管道：trace → recover → userctx 预处理 → access log/指标 → 流量快照 → body 缓存 → 粗限流（认证前防洪水）
 // → 路由策略（sign → token → PEP → 细限流）→ handler（校验/幂等/ABAC）。
 func New(d Deps, routes RoutesFunc) *gin.Engine {
 	if d.Debug {
@@ -49,14 +48,14 @@ func New(d Deps, routes RoutesFunc) *gin.Engine {
 	}
 	r := gin.New()
 
-	// ① trace 注入（全链串证）
+	// ① trace 注入
 	r.Use(observe.Trace())
 	// ② panic 恢复（统一 500 + 审计 + 日志）
 	r.Use(core.Recover(func(c *gin.Context, rec any) {
 		d.Logger.Error("panic", "trace_id", core.TraceID(c), "panic", rec)
 		observe.Event(c, "PANIC", c.Request.URL.Path, "fail")
 	}))
-	// ③ 用户信息上下文（userWebCtx）预处理器：默认存入，业务无需判存在
+	// ③ 用户信息上下文（userctx）预处理器：默认存入，业务无需判存在
 	r.Use(userctx.PreHandler())
 	// ④ access log + 指标（转发管道一次埋齐）
 	r.Use(observe.AccessLog(d.Logger))
@@ -75,7 +74,7 @@ func New(d Deps, routes RoutesFunc) *gin.Engine {
 	r.GET("/ping", handlePing)
 	r.GET("/metrics", observe.MetricsHandler())
 
-	// ⑨ 业务/演示路由（持有方注入）
+	// ⑨ 业务路由（持有方注入）
 	if routes != nil {
 		routes(r, d)
 	}

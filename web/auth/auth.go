@@ -1,7 +1,7 @@
-// Package auth：认证（AuthN）——回答「你是谁」，产出全管道唯一可信 actor。
+// Package auth 提供认证（AuthN）：校验身份并产出可信 actor。
 // JWT 本地验签 = 验签 + iss/aud/exp/alg 全查（alg 锁白名单，拒绝 none/算法混淆）；
 // 可信身份头注入：入站剥离外部伪造同名头，验签后写入 X-Actor-*（下游只信头，不信客户端自报）。
-// opaque 路线（强撤销）与 BFF 会话为可选形态，接口留在 TokenStore。
+// opaque 令牌形态接口留在 TokenStore。
 package auth
 
 import (
@@ -28,7 +28,7 @@ const (
 type Config struct {
 	Issuer   string
 	Audience string
-	Secret   []byte // HS256 共享密钥（生产换 RSA/JWKS：升级位）
+	Secret   []byte // HS256 共享密钥
 }
 
 // Claims JWT 声明：sub/act/client_id + 注册声明（iss/aud/exp）。
@@ -42,7 +42,7 @@ type Claims struct {
 // JWT 本地验签中间件
 // ---------------------------------------------------------------------------
 
-// Middleware JWT 本地验签（分布式/微服务默认形态）。
+// Middleware JWT 本地验签。
 // 先剥离入站伪造身份头，验签通过后注入可信身份头并写入上下文。
 func Middleware(cfg Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -102,10 +102,10 @@ func IssueToken(cfg Config, actor core.Actor, ttl time.Duration) (string, error)
 }
 
 // ---------------------------------------------------------------------------
-// opaque 令牌（可选形态：强撤销 + 单机简单）
+// opaque 令牌（强撤销形态）
 // ---------------------------------------------------------------------------
 
-// TokenStore opaque 令牌存储接口（升级位：Redis/introspection 缓存）。
+// TokenStore opaque 令牌存储接口。
 type TokenStore interface {
 	Get(token string) (*core.Actor, bool)
 }

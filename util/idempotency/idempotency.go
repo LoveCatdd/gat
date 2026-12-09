@@ -1,4 +1,4 @@
-// Package idempotency：写接口默认幂等。主模式=幂等表 + 唯一索引裁决并发（不先查后插）。
+// Package idempotency 提供写接口幂等：幂等表 + 唯一索引裁决并发（不先查后插）。
 // 语义：同键同参已完成 → 返回首次结果（不报错）；同键异参 → 422；处理中 → 202；
 // 失败 → 删记录允许重试。幂等键与防重放 nonce 同源异用：基础设施共用，表与语义分开。
 package idempotency
@@ -33,15 +33,14 @@ type Record struct {
 	RespBody   []byte
 }
 
-// Store 幂等存储接口：单机=内存/DB 表（唯一索引），升级位=Redis+DB 兜底。
+// Store 幂等存储接口（唯一索引裁决）。
 type Store interface {
 	Begin(key, paramHash string) (State, *Record)
 	Complete(key string, status int, body []byte)
 	Fail(key string)
 }
 
-// 存储实现由业务注入（真实业务接 DB 幂等表：唯一索引裁决，禁止先查后插）；
-// 核心不含模拟实现（内存替身仅在 test 包）。
+// Store 实现由业务注入。
 
 // ---------------------------------------------------------------------------
 // 中间件
@@ -54,7 +53,7 @@ const HeaderKey = "Idempotency-Key"
 // 幂等键 + 参数哈希占位 → 执行 → 成功存结果 / 失败删记录；重复请求回放首次结果。
 func Middleware(s Store) gin.HandlerFunc {
 	if s == nil {
-		panic("idempotency: Store 未注入（核心不含模拟实现，业务须注入真实现）")
+		panic("idempotency: Store 未注入")
 	}
 	return func(c *gin.Context) {
 		switch c.Request.Method {
