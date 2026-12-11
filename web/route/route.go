@@ -27,8 +27,10 @@ type Meta struct {
 	Method    string
 	Path      string
 	AuthMode  AuthMode
-	Perm      string  // 功能权限点（空=不检）
-	RateRate  float64 // 该路由限流（req/s，0=不限）
+	Perm      string   // 功能权限点（空=不检）
+	Perms     []string // 功能权限点集合（AND：全部满足；空=不参与判定）
+	PermsOR   []string // 功能权限点集合（OR：任一满足；空=不参与判定）
+	RateRate  float64  // 该路由限流（req/s，0=不限）
 	RateBurst int
 }
 
@@ -41,7 +43,7 @@ type Deps struct {
 }
 
 // Register 注册一条路由并按固定顺序挂载策略中间件：
-// 验签（sign）→ 认证（token）→ 权限（PEP）→ 限流（认证后，防冒名刷量）→ handler 链。
+// 验签（sign）→ 认证（token）→ 权限（PEP/PEPs）→ 限流（认证后，防冒名刷量）→ handler 链。
 func Register(r *gin.Engine, m Meta, d Deps, hs ...gin.HandlerFunc) {
 	mids := make([]gin.HandlerFunc, 0, 4+len(hs))
 	if m.AuthMode == ModeSign || m.AuthMode == ModeTokenSign {
@@ -50,7 +52,14 @@ func Register(r *gin.Engine, m Meta, d Deps, hs ...gin.HandlerFunc) {
 	if m.AuthMode == ModeToken || m.AuthMode == ModeTokenSign {
 		mids = append(mids, auth.Middleware(*d.Auth))
 	}
-	if m.Perm != "" {
+	if len(m.Perms) > 0 || len(m.PermsOR) > 0 {
+		and := make([]string, 0, 1+len(m.Perms))
+		if m.Perm != "" {
+			and = append(and, m.Perm)
+		}
+		and = append(and, m.Perms...)
+		mids = append(mids, rbac.PEPs(d.Perms, and, m.PermsOR))
+	} else if m.Perm != "" {
 		mids = append(mids, rbac.PEP(d.Perms, m.Perm))
 	}
 	if m.RateRate > 0 {

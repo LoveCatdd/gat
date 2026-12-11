@@ -7,6 +7,7 @@ package rbac
 import (
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -15,7 +16,7 @@ import (
 )
 
 // ---------------------------------------------------------------------------
-// 权限点（动作 × 客体类型，如 order:export）与功能权限 PEP
+// 权限点（动作 × 客体类型，如 order:export）与功能权限 PEP/PEPs
 // ---------------------------------------------------------------------------
 
 // PermStore 权限数据接口。
@@ -53,6 +54,62 @@ func PEP(store PermStore, perm string) gin.HandlerFunc {
 			return
 		}
 		observe.Event(c, "RBAC_ALLOW", perm, "ok")
+		c.Next()
+	}
+}
+
+// PEPs 多权限点拦截：perms 全部满足，且 permsOR 非空时 permsOR 任一满足；
+// 不满足 403（401/403 语义分开）。条目为空串 panic（fail fast，权限点配置错误）。
+// perms/permsOR 皆空时等价不检。perms=["p"] 与 PEP(store, "p") 判定与事件形态一致。
+func PEPs(store PermStore, perms, permsOR []string) gin.HandlerFunc {
+	for _, p := range perms {
+		if p == "" {
+			panic("rbac: PEPs perms 条目为空串")
+		}
+	}
+	for _, p := range permsOR {
+		if p == "" {
+			panic("rbac: PEPs permsOR 条目为空串")
+		}
+	}
+	return func(c *gin.Context) {
+		if len(perms) == 0 && len(permsOR) == 0 {
+			c.Next() // 空声明=不检
+			return
+		}
+		a := core.ActorFrom(c)
+		if a == nil {
+			core.Fail(c, http.StatusUnauthorized, "未认证")
+			return
+		}
+		have := store.Perms(*a)
+		missing := make([]string, 0, len(perms)+len(permsOR))
+		for _, p := range perms {
+			if have[p] {
+				observe.Event(c, "RBAC_ALLOW", p, "ok")
+			} else {
+				observe.Event(c, "RBAC_DENY", p, "reject")
+				missing = append(missing, p)
+			}
+		}
+		if len(permsOR) > 0 {
+			orOK := false
+			for _, p := range permsOR {
+				if have[p] {
+					observe.Event(c, "RBAC_ALLOW", p, "ok")
+					orOK = true
+				} else {
+					observe.Event(c, "RBAC_DENY", p, "reject")
+				}
+			}
+			if !orOK {
+				missing = append(missing, permsOR...)
+			}
+		}
+		if len(missing) > 0 {
+			core.Fail(c, http.StatusForbidden, fmt.Sprintf("缺少权限点 %s", strings.Join(missing, ",")))
+			return
+		}
 		c.Next()
 	}
 }
@@ -122,4 +179,25 @@ func Decide(c *gin.Context, pdp PDP, req Request) Decision {
 	}
 	observe.Event(c, "ABAC_"+req.Action, d.PolicyID, res)
 	return d
+}
+
+// MultiDecision 多项判定结果（deny-overrides：任一项 Allow=false 则整体 false）。
+type MultiDecision struct {
+	Allow     bool       // 全部判定项 Allow 才为 true
+	Decisions []Decision // 逐项结果，顺序与入参一致，每项 PolicyID 可追溯
+}
+
+// DecideAll 多项判定入口：逐项判定 + 逐项审计，任一拒绝即整体拒绝（deny-overrides，拒绝优先）。
+// 逐项全量求值（不短路）；reqs 为空集合时无判定需求（Allow=true、Decisions 为空）。
+func DecideAll(c *gin.Context, pdp PDP, reqs ...Request) MultiDecision {
+	ds := make([]Decision, 0, len(reqs))
+	allow := true
+	for _, req := range reqs {
+		d := Decide(c, pdp, req)
+		if !d.Allow {
+			allow = false
+		}
+		ds = append(ds, d)
+	}
+	return MultiDecision{Allow: allow, Decisions: ds}
 }
